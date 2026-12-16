@@ -6,7 +6,7 @@
 local M = {}
 local PORT = 8737
 local MODE_NAME = "Default"
-local PANEL_W, PANEL_H = 350, 90
+local PANEL_W, PANEL_H = 390, 90
 local N_BARS = 80 -- thin bars; envelope interpolated from the 64 level samples
 
 local canvas, timer, escTap
