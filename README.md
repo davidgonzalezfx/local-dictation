@@ -62,7 +62,7 @@ clipboard.
 Stop everything:
 
 ```bash
-pkill -f "daemon.py"    # daemon
+pkill -f "own-dictation.py"    # daemon
 # quit Hammerspoon from its menu bar icon, if desired
 ```
 
@@ -70,14 +70,14 @@ pkill -f "daemon.py"    # daemon
 
 ```
 ┌─────────────────────────────┐        ┌──────────────────────────────┐
-│ Hammerspoon (dictation.lua) │        │ daemon.py (uv-run Python)    │
+│ Hammerspoon (dictation.lua) │        │ own-dictation.py (uv-run Python)    │
 │  ⌃Space hotkey              │ HTTP   │  mic capture (sounddevice)   │
 │  popup canvas + waveform    │──────▶ │  Parakeet v3 via MLX (warm)  │
 │  typing + clipboard         │◀────── │  tiny JSON API :8737         │
 └─────────────────────────────┘        └──────────────────────────────┘
 ```
 
-- **daemon.py** records 16 kHz mono, keeps a rolling level history for the
+- **own-dictation.py** records 16 kHz mono, keeps a rolling level history for the
   waveform, and owns *all* MLX work in a single worker thread (MLX streams are
   thread-local — inference must not share threads with the load).
 - **dictation.lua** draws the popup with `hs.canvas`, polls `GET /poll`, and
@@ -89,12 +89,12 @@ pkill -f "daemon.py"    # daemon
 
 - `dictation.lua` top: `PANEL_W`/`PANEL_H`, `N_BARS`, wave gain (`* 70`),
   attack/decay (`0.6` / `0.85`), hotkey binding
-- `daemon.py` top: `MODEL_ID`, `SAMPLE_RATE`, `PORT`, `MAX_RECORDING_SECS`
+- `own-dictation.py` top: `MODEL_ID`, `SAMPLE_RATE`, `PORT`, `MAX_RECORDING_SECS`
 
 ## Troubleshooting
 
 - **"Address already in use"** — an old daemon is still running: `./start.sh`
-  now kills it first, or `pkill -f daemon.py` manually.
+  now kills it first, or `pkill -f own-dictation.py` manually.
 - **"Could not start (daemon busy…)"** — the Lua clears stale sessions and
   retries once; if it still fails, check `daemon.log`.
 - **Silent waveform / no transcription** — check the Microphone permission for

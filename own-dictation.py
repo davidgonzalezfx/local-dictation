@@ -3,7 +3,7 @@
 # dependencies = ["parakeet-mlx", "sounddevice", "numpy"]
 # ///
 """
-Dictation daemon: warm Parakeet v3 (open weights) + mic capture.
+Own-dictation daemon: warm Parakeet v3 (open weights) + mic capture.
 Serves a tiny HTTP API on 127.0.0.1:8737 used by the Hammerspoon popup.
 
   GET  /poll   -> {"phase", "levels", "text", "error"}
