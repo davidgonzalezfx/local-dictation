@@ -14,6 +14,27 @@ local smooth = {}          -- per-bar attack/decay smoothing
 local wavesOK = true       -- waveform disabled if canvas updates ever throw
 local waitingShown = false
 local BAR_FIRST, STATUS_IDX = 2, 2 + N_BARS
+local mutedByUs = nil      -- output device we muted for this recording (nil = none)
+
+-- ---------------------------------------------------------------- output mute
+
+-- Mute the default output while recording so music/system sounds don't leak
+-- into the mic. Only mutes if the output isn't already muted, and remembers
+-- the device so restoreOutput() unmutes exactly what we muted.
+local function muteOutput()
+  local dev = hs.audiodevice.defaultOutputDevice()
+  if not dev or mutedByUs then return end
+  if dev:muted() ~= false then return end -- already muted, or no mute control
+  dev:setMuted(true)
+  mutedByUs = dev
+end
+
+local function restoreOutput()
+  if mutedByUs then
+    mutedByUs:setMuted(false)
+    mutedByUs = nil
+  end
+end
 
 -- ---------------------------------------------------------------- helpers
 
@@ -36,6 +57,7 @@ end
 local function hidePanel()
   if timer then timer:stop(); timer = nil end
   if canvas then canvas:hide(0.1); canvas = nil end
+  restoreOutput()
   smooth = {}
   waitingShown = false
 end
@@ -214,6 +236,7 @@ function M.startDictation(retry)
     hidePanel()
     smooth = {}
     waitingShown = false
+    muteOutput()
     canvas = buildPanel()
     canvas:show()
     if not escTap then
@@ -232,8 +255,12 @@ function M.startDictation(retry)
 end
 
 function M.stopDictation()
+  restoreOutput() -- sound comes back as soon as recording stops
   api("POST", "/stop")
 end
+
+-- Unmute if Hammerspoon reloads or quits mid-recording.
+hs.shutdownCallback = restoreOutput
 
 -- ---------------------------------------------------------------- hotkey
 
