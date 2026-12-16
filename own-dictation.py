@@ -37,6 +37,7 @@ lock = threading.Lock()
 state = {"phase": "idle", "levels": [0.0] * LEVELS_LEN, "text": "", "error": ""}
 blocks: list[np.ndarray] = []
 stream: sd.InputStream | None = None
+safety_timer: threading.Timer | None = None
 jobs: queue.Queue[str | None] = queue.Queue()
 
 
@@ -89,6 +90,22 @@ def worker() -> None:
                 state.update(phase="idle", error=str(exc))
 
 
+def _arm_safety_timer() -> None:
+    """One live safety timer at a time; cancelled by stop()/cancel()."""
+    global safety_timer
+    cancel_safety_timer()
+    safety_timer = threading.Timer(MAX_RECORDING_SECS, _auto_stop)
+    safety_timer.daemon = True
+    safety_timer.start()
+
+
+def cancel_safety_timer() -> None:
+    global safety_timer
+    if safety_timer:
+        safety_timer.cancel()
+        safety_timer = None
+
+
 def start() -> bool:
     global stream
     with lock:
@@ -106,12 +123,13 @@ def start() -> bool:
         blocksize=800, callback=audio_cb,
     )
     stream.start()
-    threading.Timer(MAX_RECORDING_SECS, _auto_stop).start()
+    _arm_safety_timer()
     return True
 
 
 def stop() -> bool:
     global stream
+    cancel_safety_timer()
     with lock:
         if state["phase"] != "recording":
             return False
@@ -142,6 +160,7 @@ def _auto_stop() -> None:
 
 def cancel() -> None:
     global stream
+    cancel_safety_timer()
     with lock:
         phase = state["phase"]
     if phase == "recording" and stream:
