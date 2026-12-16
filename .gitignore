@@ -1,0 +1,3 @@
+daemon.log
+.venv/
+.DS_Store
