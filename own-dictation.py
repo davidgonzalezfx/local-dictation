@@ -76,6 +76,7 @@ def worker() -> None:
             break
         try:
             result = model.transcribe(path)
+            mx.clear_cache()  # return freed GPU buffers to the OS; keeps idle footprint low
             text = result.text.strip()
             os.unlink(path)
             with lock:
